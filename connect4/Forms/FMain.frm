@@ -234,7 +234,6 @@ End Sub
 
 Private Sub Form_Load()
     ApplyLocale
-    ThemeFullScreen Me
     LbPlayerName.Tag = "keep"
     ThemeApply Me
     PBBackBuffer.ScaleMode = vbTwips
@@ -254,6 +253,8 @@ Private Sub Form_Load()
     Set m_Connect4 = MNew.Connect4(MApp.DefaultWidth, MApp.DefaultHeight)
     Set m_Undo = New UndoRedo
     SaveUndo
+    ' Last: a new size raises Resize, which draws the board.
+    ThemeFullScreen Me
 End Sub
 
 Private Sub Form_Resize()
