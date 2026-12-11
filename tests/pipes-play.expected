@@ -8,3 +8,4 @@ Form1.Board(24).visible = True
 Form1.Board(18).visible = True
 Form1.Board(12).visible = True
 Form1.Board(6).visible = True
+Form1.Board(0).visible = True
