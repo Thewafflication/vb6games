@@ -32,3 +32,9 @@ The `localization` branch of this repository adds English, Polish, Chinese
 translated parts are the menus, buttons, labels, tool tips and game messages; the phrase list (`Data/Phrases.txt`) and the pictures that contain text are not translated. The language comes from the Windows display
 language (English when it is none of the four; `VB6GAMES_LANG` overrides it).
 The `master` branch keeps the program as the author wrote it.
+
+## Folder of the data files
+
+`Sub Main` (Module1.bas) makes `App.Path` the current directory, because the
+game opens `Data`, `Grafix` and `Sounds` by relative paths and may be started
+from another folder.

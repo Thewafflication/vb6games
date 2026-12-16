@@ -188,7 +188,7 @@ file(COPY "${project_dir}/" DESTINATION "${WORK}")
 # The program deletes its saved game when it unloads; keep it for the check.
 file(READ "${WORK}/CaptureKing.frm" frm_text)
 string(
-  REPLACE "Kill App.Path & \"\\game.tmp\""
+  REPLACE "Kill UserPath & \"\\game.tmp\""
   "'Kill game.tmp"
   frm_text
   "${frm_text}"

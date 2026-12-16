@@ -11,6 +11,7 @@ Form=frmPawnPromotion.frm
 Form=frmWelcome.frm
 Module=modLocale; modLocale.bas
 Module=modTheme; modTheme.bas
+Module=modUserFiles; modUserFiles.bas
 IconForm="frmGame"
 Startup="frmSplash"
 HelpFile=""

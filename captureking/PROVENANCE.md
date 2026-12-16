@@ -48,3 +48,10 @@ The `localization` branch of this repository adds English, Polish, Chinese
 translated parts are the menus, buttons, labels, message boxes and the statistics text; the text that players send to each other over the network is not translated, so that players using different languages stay compatible. The language comes from the Windows display
 language (English when it is none of the four; `VB6GAMES_LANG` overrides it).
 The `master` branch keeps the program as the author wrote it.
+
+## Files the game writes
+
+`modUserFiles.bas` was added, and CaptureKing.frm and frmChat.frm open
+`User\User.txt`, `User\settings.cpt` and `game.tmp` through its `UserPath`
+instead of `App.Path`. It is `App.Path`, except where the program's folder is
+not writable (Program Files): there it is `%LOCALAPPDATA%\WFC Games\captureking`.

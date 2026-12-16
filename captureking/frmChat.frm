@@ -2265,7 +2265,7 @@ socket1.SendData "#" & MyUserID & vbTab & socket1.LocalIP
 
 
 'Sets user XP etc. #############
-Open App.Path & "\User\User.txt" For Input As #18
+Open UserPath & "\User\User.txt" For Input As #18
     Input #18, C
         userlevel = C
     Input #18, C

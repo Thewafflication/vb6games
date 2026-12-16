@@ -1614,7 +1614,7 @@ On Error GoTo MonkeyErr
 
 If answer = vbYes Then
     Call AddSurrender
-    Kill App.Path & "\game.tmp"
+    Kill UserPath & "\game.tmp"
     Call SetBoardState
 Else
 Exit Sub
@@ -1838,7 +1838,7 @@ localOrLAN = True
 '--------------
 ticked = True
 
-Open App.Path & "\User\User.txt" For Input As #2
+Open UserPath & "\User\User.txt" For Input As #2
 
 Input #2, C
     userlevel = C
@@ -1886,7 +1886,7 @@ Call BoardLoad
 Call SetBoardState
 
 '----creates temperary game file
-Open App.Path & "\game.tmp" For Output As #3
+Open UserPath & "\game.tmp" For Output As #3
     For R = 0 To 7
         For C = 0 To 7
             Print #3, BoardState(R, C)
@@ -1923,7 +1923,7 @@ End Sub
 Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
 SocketGame.SendData "leftroom"
 
-Open App.Path & "\user\settings.cpt" For Output As #10
+Open UserPath & "\user\settings.cpt" For Output As #10
     Print #10, CommonDialog1.Color
 Close #5
 
@@ -1932,7 +1932,7 @@ End Sub
 Private Sub Form_Unload(Cancel As Integer)
 
 On Error GoTo monkey
-Kill App.Path & "\game.tmp"
+Kill UserPath & "\game.tmp"
 End
 
 Exit Sub
@@ -2052,12 +2052,12 @@ playername = ""
 
 df = MsgBox(Loc("msg.newLocal"), vbYesNo)
 If df = vbYes Then
-    Kill App.Path & "\game.tmp"
+    Kill UserPath & "\game.tmp"
     Call SetBoardState
     localOrLAN = False
     playerturn = "W"
 '----creates temperary game file
-Open App.Path & "\game.tmp" For Output As #3
+Open UserPath & "\game.tmp" For Output As #3
     For R = 0 To 7
         For C = 0 To 7
             Print #3, BoardState(R, C)
@@ -2134,7 +2134,7 @@ End Sub
 Private Sub mnuNewgame_Click()
 df = MsgBox(Loc("msg.newGame"), vbYesNo)
 If df = vbYes Then
-    Kill App.Path & "\game.tmp"
+    Kill UserPath & "\game.tmp"
     Call SetBoardState
     localOrLAN = True
 
@@ -2204,7 +2204,7 @@ For R = 0 To 7
     Next C
 Next R
 
-Open App.Path & "\game.tmp" For Output As #3
+Open UserPath & "\game.tmp" For Output As #3
     
     For R = 0 To 7
         For C = 0 To 7
@@ -2518,14 +2518,14 @@ Dim PreviousGameTemp As String
 Dim MoveNumber As Integer
 'below writes all moves made to a file
 
-Open App.Path & "\game.tmp" For Input As #14
+Open UserPath & "\game.tmp" For Input As #14
 Do Until EOF(14)
     Input #14, PreviousGameTemp
     PreviousGame = PreviousGame & PreviousGameTemp & vbNewLine
 Loop
 Close #14
 
-Open App.Path & "\game.tmp" For Output As #3
+Open UserPath & "\game.tmp" For Output As #3
     Print #3, PreviousGame
     For R = 0 To 7
         For C = 0 To 7
@@ -2795,7 +2795,7 @@ End Sub
 Public Sub AddWin()
 
 'adds a win to stats from file - also updates stats form
-Open App.Path & "\User\User.txt" For Input As #8
+Open UserPath & "\User\User.txt" For Input As #8
     Input #8, C
         dumpit = C
     Input #8, C
@@ -2812,7 +2812,7 @@ frmStats.txtstats = MyUserID & vbNewLine & _
 LocF("stats.a", userXP, wins, losses, games)
 
 'Prints stats to file
-Open App.Path & "\User\User.txt" For Output As #9
+Open UserPath & "\User\User.txt" For Output As #9
 Dim StatDump As String
 StatDump = MyUserID & vbNewLine & games & vbNewLine & wins & vbNewLine & losses & vbNewLine
     Print #9, StatDump
@@ -2823,7 +2823,7 @@ End Sub
 Public Sub Addloss()
 
 'adds a loss to stats from file - also updates stats form
-Open App.Path & "\User\User.txt" For Input As #9
+Open UserPath & "\User\User.txt" For Input As #9
     Input #8, C
         userlevel = C
     Input #8, C
@@ -2837,7 +2837,7 @@ frmStats.txtstats = MyUserID & vbNewLine & _
 LocF("stats.b", userlevel, wins, loses, surrenders)
 
 'Prints stats to file
-Open App.Path & "\User\User.txt" For Output As #9
+Open UserPath & "\User\User.txt" For Output As #9
     Print #9, frmStats.txtstats
 Close #9
 
@@ -2860,7 +2860,7 @@ frmStats.txtstats = MyUserID & vbNewLine & _
 LocF("stats.b", userlevel, wins, loses, surrenders)
 
 'Prints stats to file
-Open App.Path & "\User\User.txt" For Output As #9
+Open UserPath & "\User\User.txt" For Output As #9
     Print #9, frmStats.txtstats
 Close #9
 
@@ -2883,7 +2883,7 @@ Dim MoveUndoPlace As Integer
 
 MoveUndoPlace = ((MovesTaken - 2) * 64)
 
-Open App.Path & "\game.tmp" For Input As #22
+Open UserPath & "\game.tmp" For Input As #22
     For i = 0 To MoveUndoPlace
             Print #22, DeadRead
     Next i
@@ -2894,7 +2894,7 @@ Open App.Path & "\game.tmp" For Input As #22
         Next C
     Next R
 
-Open App.Path & "\game.tmp" For Output As #3
+Open UserPath & "\game.tmp" For Output As #3
     For R = 0 To 7
         For C = 0 To 7
             Print #3, BoardState(R, C)
