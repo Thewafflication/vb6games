@@ -10,14 +10,19 @@ they go to %LOCALAPPDATA%\Programs\WFC Games\<Static|Dynamic> with shortcuts
 for the current user. Each shortcut starts the game built for this machine's
 architecture (the x86 program on a machine that has no other).
 
+Each game's data files go beside its program, where it looks for them
+(App.Path). Updating and removing take away only the files SHA256SUMS of the
+installed package lists: what the player saved there stays, and so does a file
+the games write (the statistics of Capture King) once it has changed.
+
 .PARAMETER Source
-The unpacked package: one folder per game.
+The unpacked package: one folder per game, and SHA256SUMS.
 
 .PARAMETER Link
 static or dynamic: which package this is.
 
 .PARAMETER Uninstall
-Removes the games and their shortcuts.
+Removes the games and their shortcuts, but not the player's files.
 #>
 [CmdletBinding()]
 param(
@@ -42,6 +47,11 @@ $names = [ordered]@{
     sumboku = 'SuMBOku'
 }
 
+# Files of the package that the games write.
+$written = 'captureking/User/User.txt', 'captureking/User/settings.cpt'
+# Files the games leave that nobody needs.
+$scratch = 'captureking/game.tmp', 'captureking/write.tmp'
+
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $administrator = ([Security.Principal.WindowsPrincipal]$identity).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -63,6 +73,47 @@ $oldMenu = Join-Path $start 'WFC Games'
 $label = if ($Link -eq 'static') { '' } else { ' (dynamic)' }
 $suffix = if ($Link -eq 'static') { '' } else { '-dynamic' }
 
+# Not Get-FileHash: Windows PowerShell does not find it when PowerShell 7
+# started WPM, whose module path it inherits.
+function Get-Hash([string]$Path) {
+    $algorithm = [Security.Cryptography.SHA256]::Create()
+    $bytes = $algorithm.ComputeHash([IO.File]::ReadAllBytes($Path))
+    [BitConverter]::ToString($bytes).Replace('-', '')
+}
+
+# Removes the files the installed SHA256SUMS lists, then the folders that are
+# empty. Packages before the data files listed only the programs.
+function Remove-InstalledFile {
+    $list = Join-Path $target 'SHA256SUMS'
+    if (Test-Path -LiteralPath $list) {
+        foreach ($line in Get-Content -LiteralPath $list) {
+            $hash, $name = $line -split '  ', 2
+            $path = Join-Path $target $name
+            if (-not (Test-Path -LiteralPath $path)) { continue }
+            if ($written -contains $name -and (Get-Hash $path) -ne $hash) {
+                continue
+            }
+            Remove-Item -LiteralPath $path -Force
+        }
+        Remove-Item -LiteralPath $list -Force
+    }
+    foreach ($name in $scratch) {
+        $path = Join-Path $target $name
+        if (Test-Path -LiteralPath $path) {
+            Remove-Item -LiteralPath $path -Force
+        }
+    }
+    if (-not (Test-Path -LiteralPath $target)) { return }
+    $folders = @(Get-ChildItem -LiteralPath $target -Recurse -Directory |
+            Sort-Object { $_.FullName.Length } -Descending |
+            ForEach-Object FullName) + $target
+    foreach ($folder in $folders) {
+        if (-not (Get-ChildItem -LiteralPath $folder -Force)) {
+            Remove-Item -LiteralPath $folder -Force
+        }
+    }
+}
+
 function Remove-InstalledGame {
     foreach ($folder in $menu, $oldMenu) {
         foreach ($game in $names.Keys) {
@@ -72,9 +123,7 @@ function Remove-InstalledGame {
             }
         }
     }
-    if (Test-Path -LiteralPath $target) {
-        Remove-Item -LiteralPath $target -Recurse -Force
-    }
+    Remove-InstalledFile
     foreach ($folder in $oldMenu, $games) {
         if ((Test-Path -LiteralPath $folder) -and
             -not (Get-ChildItem -LiteralPath $folder -Force)) {
@@ -86,17 +135,27 @@ function Remove-InstalledGame {
 if ($Uninstall) {
     Remove-InstalledGame
     Write-Output "Removed the $Link games from $target"
+    if (Test-Path -LiteralPath $target) {
+        Write-Output 'The files the player saved there were kept.'
+    }
     return
 }
 
 Remove-InstalledGame
 New-Item -ItemType Directory -Force -Path $target | Out-Null
-foreach ($name in @($names.Keys) + 'SHA256SUMS', 'WFC-LICENSE',
-    'README.md') {
-    $path = Join-Path $Source $name
-    if (Test-Path -LiteralPath $path) {
-        Copy-Item -LiteralPath $path -Destination $target -Recurse -Force
+# The list goes first, so an installation that stops half way can be removed.
+$list = Join-Path $Source 'SHA256SUMS'
+Copy-Item -LiteralPath $list -Destination $target -Force
+foreach ($line in Get-Content -LiteralPath $list) {
+    $name = ($line -split '  ', 2)[1]
+    $path = Join-Path $target $name
+    # What is still here of these is the player's.
+    if ($written -contains $name -and (Test-Path -LiteralPath $path)) {
+        continue
     }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) |
+        Out-Null
+    Copy-Item -LiteralPath (Join-Path $Source $name) -Destination $path -Force
 }
 
 $machine = $env:PROCESSOR_ARCHITEW6432

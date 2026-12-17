@@ -18,6 +18,13 @@ Public bSound As Boolean
 Public iTimesWon As Integer ' Number of times won (used to reset x,y of picwinner after 10 times won to avoid pic box overlapping another picbox)
 
 Public Sub Main()
+' The pictures, sounds and phrases are opened by relative paths, so the game
+' runs in the folder of its program, wherever it was started from. (ChDrive
+' fails for a network folder, which needs no drive.)
+On Error Resume Next
+ChDrive App.Path
+ChDir App.Path
+On Error GoTo 0
 bSound = True
 Load frmSplash
 frmSplash.Show 'Show The Splash Screen at startup

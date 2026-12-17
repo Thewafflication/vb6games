@@ -12,8 +12,9 @@ Two stages:
              into <InputRoot>/<arch>/<game>.
 
   (default)  Assembles two packages from the collected programs of x86,
-             x64 and arm64, each with one folder per game (its programs,
-             PROVENANCE.md and license), a checksum list and the WFC license:
+             x64 and arm64, each with one folder per game (its programs, the
+             data files they open, PROVENANCE.md and license), a checksum
+             list of every file and the WFC license:
                wfc-games-static-any-<version>.zip   the statically linked
                    programs, which carry the WFC runtime and need nothing
                wfc-games-dynamic-any-<version>.zip  the dynamically linked
@@ -75,14 +76,23 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
+# Data names the files and folders, beside the project, that the game opens at
+# run time. App.Path of a program is the folder of its .exe, so they ship
+# beside it under the same names. (Pictures in .frx and .res files are part of
+# the program.)
 $games = @(
-    @{ Name = 'captureking'; Project = 'captureking/CaptureKing.vbp' }
-    @{ Name = 'clix'; Project = 'clix/src/Clix.vbp' }
-    @{ Name = 'connect4'; Project = 'connect4/PConnect4.vbp' }
-    @{ Name = 'executioner'; Project = 'executioner/Executioner.vbp' }
-    @{ Name = 'pipes'; Project = 'pipes/pipes.vbp' }
-    @{ Name = 'restaum'; Project = 'restaum/source/BrainVita.vbp' }
-    @{ Name = 'sumboku'; Project = 'sumboku/PSuMBOku.vbp' }
+    @{ Name = 'captureking'; Project = 'captureking/CaptureKing.vbp'
+        Data = 'sprites', 'User' }
+    @{ Name = 'clix'; Project = 'clix/src/Clix.vbp'; Data = @() }
+    @{ Name = 'connect4'; Project = 'connect4/PConnect4.vbp'; Data = @() }
+    @{ Name = 'executioner'; Project = 'executioner/Executioner.vbp'
+        Data = 'Data', 'Grafix', 'Sounds' }
+    @{ Name = 'pipes'; Project = 'pipes/pipes.vbp'; Data = @('sprites') }
+    @{ Name = 'restaum'; Project = 'restaum/source/BrainVita.vbp'
+        Data = @('sprites') }
+    # Its Open dialog starts in App.Path.
+    @{ Name = 'sumboku'; Project = 'sumboku/PSuMBOku.vbp'
+        Data = @('SudokuExamples(.ss)') }
 )
 $architectures = 'x86', 'x64', 'arm64'
 # The library package of each control a project names (Object= lines).
@@ -154,13 +164,32 @@ foreach ($library in $needed) {
     $depends += "$library>=$($released[$library])"
 }
 
+# Copies the data of a game beside its programs: the files Git tracks, so what
+# a game played from the source folder left there stays out.
+function Copy-GameData([hashtable]$Game, [string]$Folder) {
+    $projectFolder = Join-Path $root (Split-Path -Parent $Game.Project)
+    foreach ($data in $Game.Data) {
+        $files = @(git -C $projectFolder ls-files -- $data)
+        if ($LASTEXITCODE -ne 0 -or -not $files) {
+            throw "$($Game.Name) has no data files in $data"
+        }
+        foreach ($file in $files) {
+            if ((Split-Path -Leaf $file) -eq '.gitkeep') { continue }
+            $copy = Join-Path $Folder $file
+            New-Item -ItemType Directory -Force `
+                -Path (Split-Path -Parent $copy) | Out-Null
+            Copy-Item -LiteralPath (Join-Path $projectFolder $file) `
+                -Destination $copy
+        }
+    }
+}
+
 function Build-GamesPackage([string]$Link, [string[]]$Depends) {
     $name = "wfc-games-$Link"
     $suffix = if ($Link -eq 'static') { '' } else { '-dynamic' }
     $staging = Join-Path $root "out/wpm-staging/$name-any"
     if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $staging | Out-Null
-    $sums = New-Object System.Collections.Generic.List[string]
     foreach ($game in $games) {
         $folder = Join-Path $staging $game.Name
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
@@ -176,14 +205,21 @@ function Build-GamesPackage([string]$Link, [string[]]$Depends) {
             $built = Join-Path $InputRoot "$architecture/$($game.Name)/$file"
             if (-not (Test-Path $built)) { throw "Missing $built" }
             Copy-Item $built $folder
-            $hash = (Get-FileHash (Join-Path $folder $file) `
-                    -Algorithm SHA256).Hash.ToLowerInvariant()
-            $sums.Add("$hash  $($game.Name)/$file")
         }
+        Copy-GameData $game $folder
     }
-    $sums | Set-Content (Join-Path $staging 'SHA256SUMS') -Encoding ascii
     Copy-Item $WfcLicense (Join-Path $staging 'WFC-LICENSE')
     Copy-Item (Join-Path $root 'README.md') $staging
+    # The list of every file that is installed; Install-WfcGames.ps1 removes
+    # those and nothing else.
+    $sums = foreach ($file in Get-ChildItem $staging -Recurse -File |
+            Sort-Object FullName) {
+        $hash = (Get-FileHash -LiteralPath $file.FullName `
+                -Algorithm SHA256).Hash.ToLowerInvariant()
+        $listed = [IO.Path]::GetRelativePath($staging, $file.FullName)
+        "$hash  $($listed.Replace('\', '/'))"
+    }
+    $sums | Set-Content (Join-Path $staging 'SHA256SUMS') -Encoding ascii
 
     New-Item -ItemType Directory -Force -Path (Join-Path $staging '.wpm') |
         Out-Null

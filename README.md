@@ -68,6 +68,20 @@ which WFC honors, so a sprite with more pixels is only resampled.
 Some art is the original authors' (the Pipes splash picture, the pieces of
 Capture King and Executioner, the sprites of Pipes and Resta Um) and is kept.
 
+## Packages
+
+`scripts/Build-GamesPackage.ps1` builds the games with the WFC release named in
+`WFC_VERSION` and packs them for WPM; `scripts/Install-WfcGames.ps1` installs a
+package. As with VB6, `App.Path` is the folder of the .exe, so the files a game
+opens at run time ship beside it under the names they have beside the .vbp. A
+game that opens a new file or folder names it in `Data` in
+`Build-GamesPackage.ps1`.
+
+Installing for every user puts the games in Program Files, which a game cannot
+write to. Capture King, which keeps statistics and the running game in files,
+then uses `%LOCALAPPDATA%\WFC Games\captureking`. Updating or removing the
+games keeps what the player saved beside them.
+
 ## Tests
 
 `tests/` holds the tests of the games: the scripts that play each game (`*.ui`
